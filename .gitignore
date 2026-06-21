@@ -1,0 +1,21 @@
+# Simulation and compiler outputs
+*.sim
+*.out
+*.vcd
+*.log
+*.jou
+*.pb
+*.json
+xsim.dir/
+webtalk*
+vivado*
+.Xil/
+
+# Yosys synthesis outputs
+reports/synth_stat.txt
+reports/synth.ys
+build/
+
+# OS specific files
+.DS_Store
+Thumbs.db

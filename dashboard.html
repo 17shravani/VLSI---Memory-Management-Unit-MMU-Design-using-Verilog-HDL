@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>32-bit MMU Advanced Hardware Dashboard & Analyzer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #070b13;
+            --bg-card: rgba(13, 20, 35, 0.75);
+            --border-color: rgba(255, 255, 255, 0.05);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.35);
+            --cyan: #06b6d4;
+            --cyan-glow: rgba(6, 182, 212, 0.35);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.2);
+            --error: #ef4444;
+            --error-glow: rgba(239, 68, 68, 0.2);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --yellow: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(at 5% 15%, rgba(139, 92, 246, 0.12) 0px, transparent 40%),
+                radial-gradient(at 95% 85%, rgba(6, 182, 212, 0.12) 0px, transparent 40%);
+        }
+
+        header {
+            padding: 1.5rem 4%;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(7, 11, 19, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-size: 1.5rem;
+            font-weight: 850;
+            background: linear-gradient(135deg, #a78bfa, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-section p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        nav .nav-tabs {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.5rem 1.1rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .tab-btn.active {
+            color: var(--text-main);
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .container {
+            padding: 2rem 4%;
+            max-width: 1650px;
+            margin: 0 auto;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Layout Grid systems */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .grid-3-1 {
+            display: grid;
+            grid-template-columns: 2.3fr 1fr;
+            gap: 2rem;
+        }
+
+        .grid-trio {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1150px) {
+            .grid-2, .grid-3-1, .grid-trio {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glassmorphic Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.8rem;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.6rem;
+            letter-spacing: 0.3px;
+        }
+
+        .card-title span.badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        /* Stats Section */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .stats-bar {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .stat-item {
+            background: rgba(13, 20, 35, 0.6);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Inputs & Controls */
+        .form-group {
+            margin-bottom: 1.1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            background: rgba(7, 11, 19, 0.9);
+            border: 1px solid var(--border-color);
+            padding: 0.7rem 0.9rem;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.92rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .radio-btn {
+            flex: 1;
+            position: relative;
+        }
+
+        .radio-btn input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .radio-btn label {
+            display: block;
+            text-align: center;
+            padding: 0.7rem 0.3rem;
+            background: rgba(7, 11, 19, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .radio-btn input[type="radio"]:checked + label {
+            border-color: var(--cyan);
+            color: var(--text-main);
+            background: rgba(6, 182, 212, 0.1);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+        }
+
+        /* Action Buttons */
+        .btn-translate {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--cyan));
+            color: white;
+            border: none;
+            padding: 0.9rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 750;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.25);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.5rem;
+        }
+
+        .btn-translate:hover {
+            transform: translateY(-1.5px);
+            box-shadow: 0 6px 25px rgba(6, 182, 212, 0.4);
+        }
+
+        .btn-action {
+            background: rgba(139, 92, 246, 0.08);
+            color: #c084fc;
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            padding: 0.45rem 0.9rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:hover {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.08);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            padding: 0.45rem 0.9rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-danger:hover {
+            background: var(--error);
+            color: white;
+            box-shadow: 0 0 10px var(--error-glow);
+        }
+
+        /* Flow & Step Visualizer */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            padding: 0.7rem 0.9rem;
+            background: rgba(7, 11, 19, 0.4);
+            border-left: 3px solid var(--border-color);
+            border-radius: 0 8px 8px 0;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .flow-step.active {
+            border-left-color: var(--cyan);
+            background: rgba(6, 182, 212, 0.05);
+        }
+
+        .flow-step.success {
+            border-left-color: var(--success);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .flow-step.error {
+            border-left-color: var(--error);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .flow-step .step-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .flow-step.success .step-icon {
+            background: var(--success);
+            color: var(--bg-dark);
+        }
+
+        .flow-step.error .step-icon {
+            background: var(--error);
+            color: white;
+        }
+
+        .flow-step.active .step-icon {
+            background: var(--cyan);
+            color: var(--bg-dark);
+            animation: pulse-cyan 1.5s infinite;
+        }
+
+        /* Output Response Block */
+        .output-panel {
+            background: rgba(7, 11, 19, 0.85);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .out-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .out-item:last-child {
+            border: none;
+            padding: 0;
+        }
+
+        .out-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .out-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .out-val.hex {
+            color: var(--cyan);
+        }
+
+        .out-val.status-pass {
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.15);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .out-val.status-fail {
+            color: var(--error);
+            background: rgba(239, 68, 68, 0.15);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        /* Tree-PLRU Eviction Tree Visualizer */
+        .plru-tree-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 1.5rem;
+            background: rgba(7, 11, 19, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem 1rem;
+            position: relative;
+        }
+
+        .plru-svg {
+            width: 320px;
+            height: 180px;
+        }
+
+        .plru-node {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .plru-node circle {
+            fill: rgba(15, 23, 42, 0.9);
+            stroke: var(--border-color);
+            stroke-width: 2;
+            transition: all 0.3s ease;
+        }
+
+        .plru-node.active circle {
+            stroke: var(--cyan);
+            fill: rgba(6, 182, 212, 0.1);
+        }
+
+        .plru-node text {
+            font-family: 'Outfit', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            fill: var(--text-muted);
+            text-anchor: middle;
+            dominant-baseline: middle;
+            transition: all 0.3s ease;
+        }
+
+        .plru-node.active text {
+            fill: var(--cyan);
+        }
+
+        .plru-link {
+            stroke: var(--border-color);
+            stroke-width: 2;
+            fill: none;
+            transition: all 0.3s ease;
+        }
+
+        .plru-link.highlight {
+            stroke: var(--cyan);
+            stroke-width: 3.5;
+        }
+
+        .plru-way-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            fill: var(--text-muted);
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .plru-way-label.target-victim {
+            fill: var(--yellow);
+            font-size: 11px;
+            animation: text-pulse 1s infinite alternate;
+        }
+
+        @keyframes text-pulse {
+            from { opacity: 0.7; }
+            to { opacity: 1; }
+        }
+
+        /* Tables & Inspectors */
+        .table-container {
+            overflow-x: auto;
+            max-height: 380px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(7, 11, 19, 0.95);
+            padding: 0.75rem 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 0.55rem 0.9rem;
+            border-bottom: 1px solid var(--border-color);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        tr.highlight td {
+            background: rgba(6, 182, 212, 0.08);
+            color: var(--text-main);
+        }
+
+        .cell-tag {
+            padding: 0.08rem 0.25rem;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-right: 3px;
+        }
+
+        .cell-tag.t-v { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+        .cell-tag.t-r { background: rgba(6, 182, 212, 0.15); color: var(--cyan); }
+        .cell-tag.t-w { background: rgba(139, 92, 246, 0.15); color: var(--primary); }
+        .cell-tag.t-x { background: rgba(245, 158, 11, 0.15); color: var(--yellow); }
+        .cell-tag.t-u { background: rgba(236, 72, 153, 0.15); color: #ec4899; }
+        .cell-tag.t-inact { background: rgba(255, 255, 255, 0.03); color: var(--text-muted); text-decoration: line-through; }
+
+        /* Timing waveforms channel graph */
+        .wave-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            margin-top: 1.25rem;
+        }
+
+        .wave-row {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .wave-label {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .wave-canvas-container {
+            width: 100%;
+            height: 38px;
+            background: rgba(7, 11, 19, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .wave-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .cycle-ruler {
+            display: grid;
+            grid-template-columns: repeat(35, 1fr);
+            font-size: 0.7rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-muted);
+            text-align: center;
+            padding-left: 110px;
+            margin-bottom: 0.4rem;
+        }
+
+        .timing-detail-box {
+            background: rgba(7, 11, 19, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.9rem;
+            margin-top: 1.5rem;
+            font-size: 0.88rem;
+        }
+
+        /* Auto runner trace controls */
+        .runner-controls {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+
+        .runner-status {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <div class="logo-section">
+            <h1>MMU HARDWARE ANALYZER & LIVE DIAGNOSTIC</h1>
+            <p>Advanced set-associative 32-bit hardware simulator with Sv32 2-Level Paging support</p>
+        </div>
+        
+        <div class="header-states">
+            <div class="h-state-item">
+                <div class="state-indicator"></div>
+                <span>Logic Walk: 2-Level Enabled</span>
+            </div>
+            <div class="h-state-item">
+                <div class="state-indicator"></div>
+                <span>Eviction Tree: PLRU Ready</span>
+            </div>
+        </div>
+
+        <nav>
+            <div class="nav-tabs">
+                <button class="tab-btn active" onclick="switchTab('tab-sim')">Hardware Sim & Tree-PLRU</button>
+                <button class="tab-btn" onclick="switchTab('tab-tables')">TLB & Page Directory</button>
+                <button class="tab-btn" onclick="switchTab('tab-wave')">Timing Waves</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+
+        <!-- LIVE PPA & PERFORMANCE STATISTICS BAR -->
+        <div class="stats-bar">
+            <div class="stat-item" style="border-top: 3px solid var(--primary)">
+                <div class="stat-label">Total Requests</div>
+                <div class="stat-val" id="stat-total">0</div>
+            </div>
+            <div class="stat-item" style="border-top: 3px solid var(--success)">
+                <div class="stat-label">TLB Hits</div>
+                <div class="stat-val" id="stat-hits" style="color: var(--success)">0</div>
+            </div>
+            <div class="stat-item" style="border-top: 3px solid var(--error)">
+                <div class="stat-label">TLB Misses</div>
+                <div class="stat-val" id="stat-misses" style="color: var(--error)">0</div>
+            </div>
+            <div class="stat-item" style="border-top: 3px solid var(--cyan)">
+                <div class="stat-label">Cache Hit Rate</div>
+                <div class="stat-val" id="stat-rate" style="color: var(--cyan)">0.0%</div>
+            </div>
+            <div class="stat-item" style="border-top: 3px solid var(--yellow)">
+                <div class="stat-label">Page Faults</div>
+                <div class="stat-val" id="stat-faults" style="color: var(--yellow)">0</div>
+            </div>
+            <div class="stat-item" style="border-top: 3px solid #8b5cf6">
+                <div class="stat-label">Avg Access Time</div>
+                <div class="stat-val" id="stat-latency" style="color: #c084fc">0.0 cycles</div>
+            </div>
+        </div>
+
+        <!-- TAB 1: INTERACTIVE SIMULATOR & PLRU TREE -->
+        <div id="tab-sim" class="tab-content active">
+            <div class="grid-3-1">
+                
+                <!-- Left Hand Side: Controls, Steps and Diagnostics -->
+                <div>
+                    <!-- Address Input Form -->
+                    <div class="card">
+                        <div class="card-title">
+                            <span>Input Translation Request</span>
+                            <span class="badge" style="background: var(--cyan); color: var(--bg-dark)">CPU Channel</span>
+                        </div>
+                        
+                        <div class="input-row">
+                            <div class="form-group">
+                                <label>Virtual Address (Hex)</label>
+                                <input type="text" id="sim-va" value="00012345" placeholder="e.g. 00012345">
+                            </div>
+                            <div class="form-group">
+                                <label>Context ASID (Hex)</label>
+                                <input type="text" id="sim-asid" value="11" placeholder="e.g. 11">
+                            </div>
+                            <div class="form-group">
+                                <label>Paging Scheme</label>
+                                <select id="sim-paging" onchange="togglePagingMode()">
+                                    <option value="1" selected>1-Level Walk (Simple Base + VPN*4)</option>
+                                    <option value="2">2-Level Paging (Sv32 Root -> Leaf Walk)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid-3-1" style="gap: 1rem; grid-template-columns: 2fr 1fr; margin-bottom: 1rem;">
+                            <div class="form-group">
+                                <label>Memory Access Channel (Acc)</label>
+                                <div class="radio-group">
+                                    <div class="radio-btn">
+                                        <input type="radio" name="sim-acc" id="acc-ld" value="1" checked>
+                                        <label for="acc-ld">LOAD</label>
+                                    </div>
+                                    <div class="radio-btn">
+                                        <input type="radio" name="sim-acc" id="acc-st" value="2">
+                                        <label for="acc-st">STORE</label>
+                                    </div>
+                                    <div class="radio-btn">
+                                        <input type="radio" name="sim-acc" id="acc-if" value="0">
+                                        <label for="acc-if">IFETCH</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Privilege (priv)</label>
+                                <div class="radio-group">
+                                    <div class="radio-btn">
+                                        <input type="radio" name="sim-priv" id="priv-u" value="0" checked>
+                                        <label for="priv-u">USER</label>
+                                    </div>
+                                    <div class="radio-btn">
+                                        <input type="radio" name="sim-priv" id="priv-s" value="1">
+                                        <label for="priv-s">SUPER</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid-3-1" style="gap: 1.5rem; border-top: 1px dashed var(--border-color); padding-top: 1.2rem; grid-template-columns: 1fr 1fr;">
+                            <div class="form-group" style="margin:0">
+                                <label>MMU Enable (translate_en)</label>
+                                <select id="sim-mmu-en">
+                                    <option value="1" selected>Enabled (Translation Active)</option>
+                                    <option value="0">Disabled (Bypass Mode: VA == PA)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin:0">
+                                <label>Context Shootdown (CSR Action)</label>
+                                <div style="display:flex; gap: 0.5rem;">
+                                    <button class="btn-danger" style="flex:1; padding: 0.7rem 0;" onclick="flushTlb()">SFENCE.VMA (All)</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap: 1rem; margin-top: 1rem;">
+                            <button class="btn-translate" style="flex:2;" onclick="runInteractiveTranslate()">Translate Address</button>
+                        </div>
+                    </div>
+
+                    <!-- Auto Trace Runner Panel -->
+                    <div class="card">
+                        <div class="card-title">Memory Trace Traffic Generator</div>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+                            Generate continuous access loads to stress-test set-associative eviction and observe statistics changes live.
+                        </p>
+                        <div class="runner-controls">
+                            <button class="btn-action" onclick="startTraceRunner('locality')">Locality Run (High Hit)</button>
+                            <button class="btn-action" onclick="startTraceRunner('thrash')">Thrash Run (High Evict)</button>
+                            <button class="btn-action" onclick="startTraceRunner('random')">Random Walk</button>
+                            <button class="btn-danger" onclick="stopTraceRunner()">Stop Trace</button>
+                            <span class="runner-status" id="runner-status">Status: Idle</span>
+                        </div>
+                    </div>
+
+                    <!-- Step-by-Step Flow Diagnostic -->
+                    <div class="card">
+                        <div class="card-title">Step-by-Step Paging FSM Activity</div>
+                        
+                        <div class="flow-container">
+                            <div class="flow-step" id="step-vpn">
+                                <div class="step-icon">1</div>
+                                <div id="txt-step-vpn"><strong>Address Split:</strong> Split Virtual Address into VPN and Page Offset.</div>
+                            </div>
+                            <div class="flow-step" id="step-tlb">
+                                <div class="step-icon">2</div>
+                                <div id="txt-step-tlb"><strong>TLB Set Lookup:</strong> Extract tag set index and search matching way.</div>
+                            </div>
+                            <div class="flow-step" id="step-ptw">
+                                <div class="step-icon">3</div>
+                                <div id="txt-step-ptw"><strong>Page Table Walk:</strong> (On cache miss) Fetch Page Table Entry from BRAM/Memory.</div>
+                            </div>
+                            <div class="flow-step" id="step-perm">
+                                <div class="step-icon">4</div>
+                                <div id="txt-step-perm"><strong>Permissions Check:</strong> Evaluate read/write/execute rights and U/S privilege matching.</div>
+                            </div>
+                            <div class="flow-step" id="step-pa">
+                                <div class="step-icon">5</div>
+                                <div id="txt-step-pa"><strong>PA Generate:</strong> Concatenate target PPN/Frame PPN with page offset.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Hand Side: Response Output & Interactive PLRU Tree -->
+                <div>
+                    <!-- Response outputs -->
+                    <div class="card">
+                        <div class="card-title">Translation Response</div>
+                        
+                        <div class="output-panel">
+                            <div class="out-item">
+                                <span class="out-label">Input Virtual Address</span>
+                                <span class="out-val hex" id="out-va">0x00000000</span>
+                            </div>
+                            <div class="out-item" style="border-bottom: 2px solid var(--border-color); padding-bottom: 0.8rem;">
+                                <span class="out-label">VA Breakdown</span>
+                                <span class="out-val" id="out-breakdown" style="font-size: 0.85rem; color: var(--text-muted);">VPN: -- | Offset: --</span>
+                            </div>
+                            <div class="out-item">
+                                <span class="out-label">TLB Status</span>
+                                <span class="out-val" id="out-tlb-res" style="color: var(--text-muted);">--</span>
+                            </div>
+                            <div class="out-item">
+                                <span class="out-label">PTW Walk Action</span>
+                                <span class="out-val" id="out-ptw-res" style="color: var(--text-muted);">--</span>
+                            </div>
+                            <div class="out-item">
+                                <span class="out-label">FSM State</span>
+                                <span class="out-val" id="out-state" style="color: var(--cyan);">IDLE</span>
+                            </div>
+                            <div class="out-item" style="border-top: 2px solid var(--border-color); padding-top: 0.8rem;">
+                                <span class="out-label">Translation Status</span>
+                                <span class="out-val" id="out-valid">--</span>
+                            </div>
+                            <div class="out-item">
+                                <span class="out-label">Page Fault (PF)</span>
+                                <span class="out-val" id="out-fault">--</span>
+                            </div>
+                            <div class="out-item">
+                                <span class="out-label">Execute Fault (XF)</span>
+                                <span class="out-val" id="out-xfault">--</span>
+                            </div>
+                            <div class="out-item" style="background: rgba(255, 255, 255, 0.02); padding: 0.9rem; border-radius: 8px; margin-top: 0.5rem;">
+                                <span class="out-label" style="font-weight: 700; color: var(--text-main);">Output Physical Address</span>
+                                <span class="out-val hex" id="out-pa" style="font-size: 1.3rem; color: var(--success);">0x00000000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tree-PLRU Visualizer -->
+                    <div class="card">
+                        <div class="card-title">
+                            <span>Interactive Tree-PLRU Eviction Tree</span>
+                            <span class="badge" style="background: var(--yellow); color: var(--bg-dark)">Eviction Logic</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.75rem;">
+                            Select a set in the <b>TLB tab</b> to view its tree structure. Hover/click decision nodes to flip values, or click way nodes to simulate way hits.
+                        </p>
+                        
+                        <div class="form-group" style="width:100%;">
+                            <label>Active Set Selection</label>
+                            <select id="plru-set-select" onchange="renderPlruTree()">
+                                <!-- Dynamic Options -->
+                            </select>
+                        </div>
+
+                        <div class="plru-tree-container">
+                            <svg class="plru-svg" id="plru-svg-render">
+                                <!-- SVGs drawn dynamically -->
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 2: TLB & PAGE TABLE VIEW -->
+        <div id="tab-tables" class="tab-content">
+            <div class="grid-2">
+                
+                <!-- TLB Storage Inspector -->
+                <div class="card">
+                    <div class="card-title">
+                        <span>4-Way Set-Associative TLB (16 Sets)</span>
+                        <span class="badge" style="background: var(--primary); color: white;">Cache Inspector</span>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Set</th>
+                                    <th>Way</th>
+                                    <th>VPN Tag</th>
+                                    <th>ASID</th>
+                                    <th>PPN Data</th>
+                                    <th>Flags</th>
+                                    <th>PLRU State</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tlb-tbody">
+                                <!-- JS populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Page Table Editor -->
+                <div>
+                    <div class="card" id="card-paging-table">
+                        <div class="card-title">
+                            <span id="txt-page-table-title">Main Memory Page Table (1-Level Paging)</span>
+                            <span class="badge" style="background: var(--success); color: var(--bg-dark)">BRAM Model</span>
+                        </div>
+                        
+                        <div class="table-container">
+                            <table>
+                                <thead id="page-table-thead">
+                                    <!-- JS dynamically adjusts headers -->
+                                </thead>
+                                <tbody id="pt-tbody">
+                                    <!-- JS populated -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Edit PTE Fields Panel -->
+                    <div class="card">
+                        <div class="card-title" id="txt-editor-title">Modify Page Table Entry (PTE)</div>
+                        <div class="edit-fields-row">
+                            <div class="form-group" id="editor-vpn-group">
+                                <label>Target VPN</label>
+                                <input type="text" id="edit-vpn" value="00012">
+                            </div>
+                            <div class="form-group" id="editor-l1-group" style="display:none;">
+                                <label>L1 Index (VPN[1])</label>
+                                <input type="text" id="edit-l1" value="000">
+                            </div>
+                            <div class="form-group" id="editor-l0-group" style="display:none;">
+                                <label>L0 Index (VPN[0])</label>
+                                <input type="text" id="edit-l0" value="012">
+                            </div>
+                            <div class="form-group">
+                                <label>Mapped PPN</label>
+                                <input type="text" id="edit-ppn" value="000A2">
+                            </div>
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label>Control Flags</label>
+                                <div style="display:flex; gap: 0.5rem; margin-top: 0.3rem;">
+                                    <label style="font-size:0.75rem; text-align:center;"><input type="checkbox" id="edit-f-v" checked> V</label>
+                                    <label style="font-size:0.75rem; text-align:center;"><input type="checkbox" id="edit-f-r" checked> R</label>
+                                    <label style="font-size:0.75rem; text-align:center;"><input type="checkbox" id="edit-f-w" checked> W</label>
+                                    <label style="font-size:0.75rem; text-align:center;"><input type="checkbox" id="edit-f-x" checked> X</label>
+                                    <label style="font-size:0.75rem; text-align:center;"><input type="checkbox" id="edit-f-u" checked> U</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+                            <button class="btn-action" onclick="updatePteInTable()">Update Page Table Entry</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 3: TIMING WAVEFORMS -->
+        <div id="tab-wave" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    <span>Self-Checking Testbench Timing Waveform Trace</span>
+                    <span class="badge" style="background: var(--cyan); color: var(--bg-dark)">VCD Database</span>
+                </div>
+                
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.5;">
+                    The digital timing diagram below represents the exact waveforms generated during the execution of our 35-cycle verification suite. Scroll horizontally to inspect transitions. Hover over cycles to review detailed signals in the box below.
+                </p>
+
+                <div style="overflow-x: auto; padding-bottom: 1rem;">
+                    <div style="min-width: 1000px;">
+                        <!-- Cycle ruler -->
+                        <div class="cycle-ruler" id="wave-ruler">
+                            <!-- Populate dynamically -->
+                        </div>
+
+                        <!-- Wave channels -->
+                        <div class="wave-grid" id="wave-grid-channels">
+                            <!-- JS populated SVG canals -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hover detail inspection box -->
+                <div class="timing-detail-box">
+                    <h4 style="margin-bottom: 0.5rem; font-weight: 700; color: var(--cyan);">Cycle Details (Hover waveform channels to inspect)</h4>
+                    <div class="grid-2" style="gap: 1rem; font-family: 'JetBrains Mono', monospace;" id="timing-inspect-data">
+                        <div>Cycle: -- | State: -- | Address: --</div>
+                        <div>TLB Hit: -- | rsp_valid: -- | Faults: -- | mem_req: --</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JS LOGIC -->
+    <script>
+        // Performance Stats Model
+        let stats = {
+            total: 0,
+            hits: 0,
+            misses: 0,
+            faults: 0,
+            totalLatency: 0
+        };
+
+        function updateStatsUI() {
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-hits').textContent = stats.hits;
+            document.getElementById('stat-misses').textContent = stats.misses;
+            document.getElementById('stat-faults').textContent = stats.faults;
+            
+            const hitRate = stats.total > 0 ? (stats.hits / stats.total * 100).toFixed(1) : "0.0";
+            document.getElementById('stat-rate').textContent = hitRate + "%";
+            
+            const avgLatency = stats.total > 0 ? (stats.totalLatency / stats.total).toFixed(1) : "0.0";
+            document.getElementById('stat-latency').textContent = avgLatency + " cycles";
+        }
+
+        // Tab switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // Activate the matching tab content
+            document.getElementById(tabId).classList.add('active');
+            
+            // Find and activate the matching button
+            document.querySelectorAll('.nav-tabs .tab-btn').forEach(btn => {
+                if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(tabId)) {
+                    btn.classList.add('active');
+                }
+            });
+
+            if (tabId === 'tab-wave') {
+                renderWaveforms();
+            }
+        }
+
+        // Object maps for 1-level and 2-level paging
+        // 1-Level Page Table
+        const pageTableL1 = {
+            0x00012: { ppn: 0x000A2, v: 1, r: 1, w: 1, x: 1, u: 1 },
+            0x00034: { ppn: 0x000B4, v: 1, r: 1, w: 0, x: 0, u: 1 },
+            0x00056: { ppn: 0x000C6, v: 1, r: 1, w: 0, x: 1, u: 1 },
+            0x00078: { ppn: 0x000D8, v: 1, r: 1, w: 1, x: 1, u: 0 },
+        };
+
+        // 2-Level Paging Directory (Sv32 structure)
+        // Root Table maps VPN[1] -> Root PTE pointing to Leaf Table base
+        // Leaf Table maps VPN[0] -> Leaf PTE mapping to physical Frame
+        const rootPageDirectory = {
+            // VPN[1] = 0x000 (0) -> Root PTE pointing to Leaf Table at Base PPN 0x00200
+            0x000: { next_table_ppn: 0x00200, v: 1, u: 1 }
+        };
+
+        const leafPageTables = {
+            // Leaf Table at PPN 0x00200: maps VPN[0] -> leaf PTEs
+            0x00200: {
+                0x012: { ppn: 0x000A2, v: 1, r: 1, w: 1, x: 1, u: 1 }, // VPN = 0x000_012 (18)
+                0x034: { ppn: 0x000B4, v: 1, r: 1, w: 0, x: 0, u: 1 }, // VPN = 0x000_034 (52)
+                0x056: { ppn: 0x000C6, v: 1, r: 1, w: 0, x: 1, u: 1 }, // VPN = 0x000_056 (86)
+                0x078: { ppn: 0x000D8, v: 1, r: 1, w: 1, x: 1, u: 0 }  // VPN = 0x000_078 (120)
+            }
+        };
+
+        // Current active state of tables
+        let pagingMode = 1; // 1 = 1-level, 2 = 2-level
+
+        // Initialize empty TLB: 16 sets x 4 ways
+        const tlb = [];
+        const plru = Array(16).fill(0); // 3 bits per set
+
+        for (let i = 0; i < 16; i++) {
+            tlb.push([]);
+            for (let j = 0; j < 4; j++) {
+                tlb[i].push({ vpn: 0, asid: 0, ppn: 0, v: 0, r: 0, w: 0, x: 0, u: 0 });
+            }
+        }
+
+        // Preload TLB with one entry
+        tlb[2][0] = { vpn: 0x00012, asid: 0x11, ppn: 0x000A2, v: 1, r: 1, w: 1, x: 1, u: 1 };
+        plru[2] = 0x6; // way 0 is MRU
+
+        // Populate set select options
+        const selectEl = document.getElementById('plru-set-select');
+        for (let i = 0; i < 16; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `Set ${i} (Currently: ${plru[i].toString(2).padStart(3, '0')})`;
+            selectEl.appendChild(opt);
+        }
+
+        function togglePagingMode() {
+            pagingMode = parseInt(document.getElementById('sim-paging').value);
+            
+            // Adjust tables titles
+            const titleEl = document.getElementById('txt-page-table-title');
+            const editorTitle = document.getElementById('txt-editor-title');
+            
+            // Adjust editor field visibility
+            const vpnGroup = document.getElementById('editor-vpn-group');
+            const l1Group = document.getElementById('editor-l1-group');
+            const l0Group = document.getElementById('editor-l0-group');
+
+            if (pagingMode === 1) {
+                titleEl.textContent = "Main Memory Page Table (1-Level Paging)";
+                editorTitle.textContent = "Modify Page Table Entry (PTE)";
+                vpnGroup.style.display = "block";
+                l1Group.style.display = "none";
+                l0Group.style.display = "none";
+            } else {
+                titleEl.textContent = "2-Level Paging Directory & Leaf Tables (Sv32)";
+                editorTitle.textContent = "Modify Leaf Table Entry (2-Level PTE)";
+                vpnGroup.style.display = "none";
+                l1Group.style.display = "block";
+                l0Group.style.display = "block";
+            }
+            populateTables();
+        }
+
+        // SFENCE.VMA implementation
+        function flushTlb() {
+            for (let s = 0; s < 16; s++) {
+                plru[s] = 0;
+                for (let w = 0; w < 4; w++) {
+                    tlb[s][w] = { vpn: 0, asid: 0, ppn: 0, v: 0, r: 0, w: 0, x: 0, u: 0 };
+                }
+            }
+            populateTables();
+            renderPlruTree();
+            alert("SFENCE.VMA: All TLB entries flushed and PLRU states reset.");
+        }
+
+        // Populate Table DOMs
+        function populateTables() {
+            // Populate TLB table
+            const tlbBody = document.getElementById('tlb-tbody');
+            tlbBody.innerHTML = '';
+            for (let s = 0; s < 16; s++) {
+                for (let w = 0; w < 4; w++) {
+                    const entry = tlb[s][w];
+                    const tr = document.createElement('tr');
+                    tr.id = `tlb-row-${s}-${w}`;
+                    
+                    const flags = entry.v ? `
+                        <span class="cell-tag t-v">V</span>
+                        <span class="cell-tag ${entry.r ? 't-r':'t-inact'}">R</span>
+                        <span class="cell-tag ${entry.w ? 't-w':'t-inact'}">W</span>
+                        <span class="cell-tag ${entry.x ? 't-x':'t-inact'}">X</span>
+                        <span class="cell-tag ${entry.u ? 't-u':'t-inact'}">U</span>
+                    ` : '<span class="cell-tag t-inact" style="text-decoration:none;">INVALID</span>';
+
+                    tr.innerHTML = `
+                        <td>${s}</td>
+                        <td>${w}</td>
+                        <td>0x${entry.vpn.toString(16).toUpperCase().padStart(5, '0')}</td>
+                        <td>0x${entry.asid.toString(16).toUpperCase().padStart(2, '0')}</td>
+                        <td>0x${entry.ppn.toString(16).toUpperCase().padStart(5, '0')}</td>
+                        <td>${flags}</td>
+                        <td>${plru[s].toString(2).padStart(3, '0')}</td>
+                    `;
+                    tlbBody.appendChild(tr);
+                }
+            }
+
+            // Populate Page Table list based on mode
+            const ptHead = document.getElementById('page-table-thead');
+            const ptBody = document.getElementById('pt-tbody');
+            ptBody.innerHTML = '';
+
+            if (pagingMode === 1) {
+                // 1-Level Headers
+                ptHead.innerHTML = `
+                    <tr>
+                        <th>VPN Index</th>
+                        <th>PTE Hex Value</th>
+                        <th>Mapped PPN</th>
+                        <th>Flags (V/R/W/X/U)</th>
+                    </tr>
+                `;
+
+                Object.keys(pageTableL1).sort((a, b) => a - b).forEach(vpnVal => {
+                    const entry = pageTableL1[vpnVal];
+                    const tr = document.createElement('tr');
+                    tr.id = `pt-row-${vpnVal}`;
+                    let pte = (entry.ppn << 12) | (entry.v << 11) | (entry.r << 10) | (entry.w << 9) | (entry.x << 8) | (entry.u << 7);
+                    
+                    tr.innerHTML = `
+                        <td>0x${parseInt(vpnVal).toString(16).toUpperCase().padStart(5, '0')}</td>
+                        <td>0x${pte.toString(16).toUpperCase().padStart(8, '0')}</td>
+                        <td>0x${entry.ppn.toString(16).toUpperCase().padStart(5, '0')}</td>
+                        <td>
+                            <span class="cell-tag t-v">V:${entry.v}</span>
+                            <span class="cell-tag t-r">R:${entry.r}</span>
+                            <span class="cell-tag t-w">W:${entry.w}</span>
+                            <span class="cell-tag t-x">X:${entry.x}</span>
+                            <span class="cell-tag t-u">U:${entry.u}</span>
+                        </td>
+                    `;
+                    ptBody.appendChild(tr);
+                });
+            } else {
+                // 2-Level Headers
+                ptHead.innerHTML = `
+                    <tr>
+                        <th>Table Level</th>
+                        <th>Directory Index</th>
+                        <th>PTE Hex Value</th>
+                        <th>Target PPN / Table Base</th>
+                        <th>Type / Flags</th>
+                    </tr>
+                `;
+
+                // Display Root Directory entries
+                Object.keys(rootPageDirectory).forEach(l1Idx => {
+                    const entry = rootPageDirectory[l1Idx];
+                    const tr = document.createElement('tr');
+                    tr.id = `root-row-${l1Idx}`;
+                    // Root PTE: bits 31:12 hold target base PPN, bit 11 is V, bit 7 is U
+                    let pte = (entry.next_table_ppn << 12) | (entry.v << 11) | (entry.u << 7);
+
+                    tr.innerHTML = `
+                        <td style="color:var(--primary); font-weight:bold;">L1 (Root)</td>
+                        <td>0x${parseInt(l1Idx).toString(16).toUpperCase().padStart(3, '0')}</td>
+                        <td>0x${pte.toString(16).toUpperCase().padStart(8, '0')}</td>
+                        <td>0x${entry.next_table_ppn.toString(16).toUpperCase().padStart(5, '0')}</td>
+                        <td>
+                            <span class="cell-tag t-v">V:${entry.v}</span>
+                            <span class="cell-tag t-u">U:${entry.u}</span>
+                            <span style="font-size:0.75rem; color:var(--text-muted); font-style:italic;">Points to Leaf</span>
+                        </td>
+                    `;
+                    ptBody.appendChild(tr);
+                });
+
+                // Display Leaf Tables entries
+                Object.keys(leafPageTables).forEach(tableBase => {
+                    const table = leafPageTables[tableBase];
+                    Object.keys(table).forEach(l0Idx => {
+                        const entry = table[l0Idx];
+                        const tr = document.createElement('tr');
+                        tr.id = `leaf-row-${tableBase}-${l0Idx}`;
+                        let pte = (entry.ppn << 12) | (entry.v << 11) | (entry.r << 10) | (entry.w << 9) | (entry.x << 8) | (entry.u << 7);
+
+                        tr.innerHTML = `
+                            <td style="color:var(--success); font-weight:bold;">L0 (Leaf @ 0x${parseInt(tableBase).toString(16).toUpperCase()})</td>
+                            <td>0x${parseInt(l0Idx).toString(16).toUpperCase().padStart(3, '0')}</td>
+                            <td>0x${pte.toString(16).toUpperCase().padStart(8, '0')}</td>
+                            <td>0x${entry.ppn.toString(16).toUpperCase().padStart(5, '0')}</td>
+                            <td>
+                                <span class="cell-tag t-v">V:${entry.v}</span>
+                                <span class="cell-tag t-r">R:${entry.r}</span>
+                                <span class="cell-tag t-w">W:${entry.w}</span>
+                                <span class="cell-tag t-x">X:${entry.x}</span>
+                                <span class="cell-tag t-u">U:${entry.u}</span>
+                            </td>
+                        `;
+                        ptBody.appendChild(tr);
+                    });
+                });
+            }
+        }
+
+        // Update PTE from user input editor
+        function updatePteInTable() {
+            const v = document.getElementById('edit-f-v').checked ? 1 : 0;
+            const r = document.getElementById('edit-f-r').checked ? 1 : 0;
+            const w = document.getElementById('edit-f-w').checked ? 1 : 0;
+            const x = document.getElementById('edit-f-x').checked ? 1 : 0;
+            const u = document.getElementById('edit-f-u').checked ? 1 : 0;
+            const ppn = parseInt(document.getElementById('edit-ppn').value, 16);
+
+            if (isNaN(ppn)) {
+                alert("Please check hex input for PPN mapping.");
+                return;
+            }
+
+            if (pagingMode === 1) {
+                const vpn = parseInt(document.getElementById('edit-vpn').value, 16);
+                if (isNaN(vpn)) {
+                    alert("Please check hex input for VPN.");
+                    return;
+                }
+                pageTableL1[vpn] = { ppn, v, r, w, x, u };
+                populateTables();
+                alert(`Updated 1-Level Page Table Entry for VPN 0x${vpn.toString(16).toUpperCase()}`);
+            } else {
+                const l1 = parseInt(document.getElementById('edit-l1').value, 16);
+                const l0 = parseInt(document.getElementById('edit-l0').value, 16);
+                if (isNaN(l1) || isNaN(l0)) {
+                    alert("Please check hex inputs for Level-1 and Level-0 indexes.");
+                    return;
+                }
+
+                // Check if L1 directory entry exists
+                if (!rootPageDirectory[l1]) {
+                    // Create mock leaf table at base PPN = 0x200
+                    rootPageDirectory[l1] = { next_table_ppn: 0x00200, v: 1, u: 1 };
+                }
+                const targetLeafBase = rootPageDirectory[l1].next_table_ppn;
+                if (!leafPageTables[targetLeafBase]) {
+                    leafPageTables[targetLeafBase] = {};
+                }
+                leafPageTables[targetLeafBase][l0] = { ppn, v, r, w, x, u };
+                populateTables();
+                alert(`Updated 2-Level Leaf PTE at Root[0x${l1.toString(16).toUpperCase()}] -> Leaf_Index[0x${l0.toString(16).toUpperCase()}]`);
+            }
+        }
+
+        // PLRU Eviction Tree SVG Drawer
+        function renderPlruTree() {
+            const setIdx = parseInt(document.getElementById('plru-set-select').value);
+            if (isNaN(setIdx)) return;
+
+            const state = plru[setIdx];
+            const b2 = (state >> 2) & 1;
+            const b1 = (state >> 1) & 1;
+            const b0 = state & 1;
+
+            const svg = document.getElementById('plru-svg-render');
+            svg.innerHTML = '';
+
+            // Nodes positions
+            // Root node (Node 2)
+            const n2 = { x: 160, y: 30, val: b2, label: "b2" };
+            // Left child (Node 1)
+            const n1 = { x: 80, y: 90, val: b1, label: "b1" };
+            // Right child (Node 0)
+            const n0 = { x: 240, y: 90, val: b0, label: "b0" };
+
+            // Ways positions (leaf nodes)
+            const ways = [
+                { x: 40, y: 150, id: 0, label: "Way 0" },
+                { x: 120, y: 150, id: 1, label: "Way 1" },
+                { x: 200, y: 150, id: 2, label: "Way 2" },
+                { x: 280, y: 150, id: 3, label: "Way 3" }
+            ];
+
+            // Victim way selection calculation
+            let victimWay = plruPick(setIdx);
+
+            // Determine highlighted paths towards victim
+            const pathNode2Left = (b2 === 0); // If b2 = 0, select left subtree (ways 0, 1)
+            const pathNode2Right = (b2 === 1); // If b2 = 1, select right subtree (ways 2, 3)
+            const pathNode1Way0 = (pathNode2Left && b1 === 0);
+            const pathNode1Way1 = (pathNode2Left && b1 === 1);
+            const pathNode0Way2 = (pathNode2Right && b0 === 0);
+            const pathNode0Way3 = (pathNode2Right && b0 === 1);
+
+            // Draw Links
+            drawLink(n2.x, n2.y, n1.x, n1.y, pathNode2Left, svg);
+            drawLink(n2.x, n2.y, n0.x, n0.y, pathNode2Right, svg);
+            drawLink(n1.x, n1.y, ways[0].x, ways[0].y, pathNode1Way0, svg);
+            drawLink(n1.x, n1.y, ways[1].x, ways[1].y, pathNode1Way1, svg);
+            drawLink(n0.x, n0.y, ways[2].x, ways[2].y, pathNode0Way2, svg);
+            drawLink(n0.x, n0.y, ways[3].x, ways[3].y, pathNode0Way3, svg);
+
+            // Draw Nodes
+            drawTreeNode(n2, 2, setIdx, svg);
+            drawTreeNode(n1, 1, setIdx, svg);
+            drawTreeNode(n0, 0, setIdx, svg);
+
+            // Draw Ways
+            ways.forEach(w => {
+                const isVictim = (w.id === victimWay);
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", w.x);
+                text.setAttribute("y", w.y);
+                text.setAttribute("class", `plru-way-label ${isVictim ? 'target-victim':''}`);
+                text.setAttribute("text-anchor", "middle");
+                text.textContent = w.label + (isVictim ? " (Victim)" : "");
+                text.onclick = () => {
+                    // Simulate hit on this way
+                    plruOnHit(setIdx, w.id);
+                    populateTables();
+                    renderPlruTree();
+                    
+                    // Update Select elements texts
+                    const opt = selectEl.options[setIdx];
+                    opt.textContent = `Set ${setIdx} (Currently: ${plru[setIdx].toString(2).padStart(3, '0')})`;
+                };
+                svg.appendChild(text);
+            });
+        }
+
+        function drawLink(x1, y1, x2, y2, highlight, svg) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", x1);
+            line.setAttribute("y1", y1);
+            line.setAttribute("x2", x2);
+            line.setAttribute("y2", y2);
+            line.setAttribute("class", `plru-link ${highlight ? 'highlight':''}`);
+            if (highlight) {
+                line.style.stroke = "var(--cyan)";
+            }
+            svg.appendChild(line);
+        }
+
+        function drawTreeNode(n, bitIdx, setIdx, svg) {
+            const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            g.setAttribute("class", "plru-node active");
+            
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", n.x);
+            circle.setAttribute("cy", n.y);
+            circle.setAttribute("r", 15);
+            circle.style.fill = "rgba(7, 11, 19, 0.9)";
+            circle.style.stroke = "var(--cyan)";
+            g.appendChild(circle);
+
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("x", n.x);
+            text.setAttribute("y", n.y);
+            text.textContent = `${n.label}=${n.val}`;
+            text.style.fill = "var(--cyan)";
+            text.style.fontSize = "10px";
+            g.appendChild(text);
+
+            // Toggle bit on click
+            g.onclick = () => {
+                let state = plru[setIdx];
+                // Toggle bit
+                state ^= (1 << bitIdx);
+                plru[setIdx] = state;
+                populateTables();
+                renderPlruTree();
+                
+                // Update select label
+                const opt = selectEl.options[setIdx];
+                opt.textContent = `Set ${setIdx} (Currently: ${plru[setIdx].toString(2).padStart(3, '0')})`;
+            };
+
+            svg.appendChild(g);
+        }
+
+        // Trace Runner Auto-Play Variables
+        let runnerInterval = null;
+        let runnerPattern = [];
+        let runnerIndex = 0;
+
+        function stopTraceRunner() {
+            if (runnerInterval) {
+                clearInterval(runnerInterval);
+                runnerInterval = null;
+            }
+            document.getElementById('runner-status').textContent = "Status: Idle";
+        }
+
+        function startTraceRunner(patternType) {
+            stopTraceRunner();
+            
+            // Generate access pattern queue
+            runnerPattern = [];
+            runnerIndex = 0;
+            
+            // Trace addresses
+            if (patternType === 'locality') {
+                // Focus requests repeatedly on a few addresses to trigger high hits
+                for (let i = 0; i < 40; i++) {
+                    const choice = Math.random();
+                    if (choice < 0.7) {
+                        runnerPattern.push(0x00012340 + Math.floor(Math.random()*20)); // VPN 0x00012
+                    } else if (choice < 0.9) {
+                        runnerPattern.push(0x00034600 + Math.floor(Math.random()*15)); // VPN 0x00034
+                    } else {
+                        runnerPattern.push(0x00056100 + Math.floor(Math.random()*5));  // VPN 0x00056
+                    }
+                }
+            } else if (patternType === 'thrash') {
+                // Constant churn: request addresses hitting different indexes or ways to force evictions
+                const vpns = [0x00012, 0x00022, 0x00032, 0x00042, 0x00052, 0x00062, 0x00072, 0x00082];
+                // All these VPNs end in 2, meaning they all map to SET INDEX 2!
+                // Since our TLB is 4-way set associative, requesting 8 different VPNs on the same set
+                // will constantly saturate and trigger PLRU thrashing/eviction!
+                for (let i = 0; i < 40; i++) {
+                    const randomVpn = vpns[Math.floor(Math.random() * vpns.length)];
+                    runnerPattern.push((randomVpn << 12) | Math.floor(Math.random()*100));
+                    
+                    // Automatically pre-load these thrashing VPNs in the page directory
+                    if (!pageTableL1[randomVpn]) {
+                        pageTableL1[randomVpn] = { ppn: 0x000F0 | randomVpn & 0xF, v: 1, r: 1, w: 1, x: 1, u: 1 };
+                    }
+                }
+            } else {
+                // Random pattern
+                for (let i = 0; i < 40; i++) {
+                    const randVa = Math.floor(Math.random() * 0x0008F) << 12;
+                    runnerPattern.push(randVa);
+                    const randVpn = randVa >>> 12;
+                    if (!pageTableL1[randVpn]) {
+                        pageTableL1[randVpn] = { ppn: Math.floor(Math.random()*256), v: 1, r: 1, w: 1, x: 1, u: 1 };
+                    }
+                }
+            }
+
+            document.getElementById('runner-status').textContent = `Running trace (${patternType})...`;
+            populateTables();
+
+            // Run cycle every 350ms
+            runnerInterval = setInterval(() => {
+                if (runnerIndex >= runnerPattern.length) {
+                    stopTraceRunner();
+                    alert("Trace pattern execution finished.");
+                    return;
+                }
+
+                const vaVal = runnerPattern[runnerIndex];
+                document.getElementById('sim-va').value = vaVal.toString(16).toUpperCase().padStart(8, '0');
+                
+                // Keep random configs
+                const accs = ["acc-ld", "acc-st", "acc-if"];
+                const chosenAcc = accs[Math.floor(Math.random()*accs.length)];
+                document.getElementById(chosenAcc).checked = true;
+
+                runInteractiveTranslate(true); // Run silent simulation (no alerts)
+                runnerIndex++;
+                document.getElementById('runner-status').textContent = `Trace: ${runnerIndex}/${runnerPattern.length}`;
+            }, 350);
+        }
+
+        // Advanced Translation Logic
+        function runInteractiveTranslate(silent = false) {
+            // Reset flow steps colors
+            document.querySelectorAll('.flow-step').forEach(step => {
+                step.className = 'flow-step';
+            });
+
+            const vaStr = document.getElementById('sim-va').value;
+            const va = parseInt(vaStr, 16);
+            const asid = parseInt(document.getElementById('sim-asid').value, 16);
+            const mmuEn = parseInt(document.getElementById('sim-mmu-en').value);
+
+            const accEl = document.querySelector('input[name="sim-acc"]:checked');
+            const privEl = document.querySelector('input[name="sim-priv"]:checked');
+            const acc = accEl ? parseInt(accEl.value) : 1; // Default LOAD
+            const priv = privEl ? parseInt(privEl.value) : 0; // Default USER
+
+            if (isNaN(va) || isNaN(asid)) {
+                alert("Please check hex input formats.");
+                return;
+            }
+
+            // Stat update
+            stats.total++;
+
+            document.getElementById('out-va').textContent = `0x${va.toString(16).toUpperCase().padStart(8, '0')}`;
+            
+            const vpn = (va >>> 12) & 0xFFFFF;
+            const offset = va & 0xFFF;
+            document.getElementById('out-breakdown').innerHTML = `VPN: <strong>0x${vpn.toString(16).toUpperCase().padStart(5, '0')}</strong> | Offset: <strong>0x${offset.toString(16).toUpperCase().padStart(3, '0')}</strong>`;
+
+            // Step 1: Breakdown
+            document.getElementById('step-vpn').className = 'flow-step success';
+
+            if (mmuEn === 0) {
+                // Bypass mode: 1 cycle latency
+                stats.totalLatency += 1;
+                document.getElementById('out-tlb-res').textContent = "Bypassed (translate_en = 0)";
+                document.getElementById('out-ptw-res').textContent = "Skipped";
+                document.getElementById('out-state').textContent = "IDLE";
+                document.getElementById('out-valid').innerHTML = `<span class="out-val status-pass">BYPASS</span>`;
+                document.getElementById('out-fault').textContent = "0";
+                document.getElementById('out-xfault').textContent = "0";
+                document.getElementById('out-pa').textContent = `0x${va.toString(16).toUpperCase().padStart(8, '0')}`;
+                document.getElementById('out-pa').style.color = "var(--success)";
+                
+                document.getElementById('step-pa').className = 'flow-step success';
+                updateStatsUI();
+                return;
+            }
+
+            // Step 2: TLB Lookup
+            document.getElementById('step-tlb').className = 'flow-step active';
+            
+            const setIdx = vpn & 0xF;
+            let tlbHit = false;
+            let hitWay = -1;
+            let pte = null;
+
+            // Update PLRU tree set selection to match active lookup set automatically!
+            document.getElementById('plru-set-select').value = setIdx;
+
+            for (let w = 0; w < 4; w++) {
+                const entry = tlb[setIdx][w];
+                if (entry.v === 1 && entry.vpn === vpn && entry.asid === asid) {
+                    tlbHit = true;
+                    hitWay = w;
+                    pte = { ...entry };
+                    break;
+                }
+            }
+
+            document.querySelectorAll('tr').forEach(r => r.classList.remove('highlight'));
+
+            const handleTranslation = () => {
+                if (tlbHit) {
+                    // Hit: 1 cycle latency
+                    stats.hits++;
+                    stats.totalLatency += 1;
+
+                    document.getElementById('step-tlb').className = 'flow-step success';
+                    document.getElementById('out-tlb-res').innerHTML = `<span style="color: var(--success); font-weight:700;">HIT (Way ${hitWay})</span>`;
+                    document.getElementById('out-ptw-res').textContent = "No Walk Required";
+                    document.getElementById('out-state').textContent = "IDLE";
+                    
+                    const tlbRow = document.getElementById(`tlb-row-${setIdx}-${hitWay}`);
+                    if (tlbRow) tlbRow.classList.add('highlight');
+
+                    // Update PLRU tree
+                    plruOnHit(setIdx, hitWay);
+                    populateTables();
+                    renderPlruTree();
+
+                    evaluatePermissions(pte, priv, acc, offset);
+                } else {
+                    // Miss: multi-cycle page table walk
+                    stats.misses++;
+                    
+                    document.getElementById('step-tlb').className = 'flow-step error';
+                    document.getElementById('out-tlb-res').innerHTML = `<span style="color: var(--error); font-weight:700;">MISS</span>`;
+                    
+                    // Trigger Page Table Walker Walk
+                    document.getElementById('step-ptw').className = 'flow-step active';
+                    document.getElementById('out-state').textContent = "WAITRF";
+
+                    const handleWalk = () => {
+                        let walkLatency = 4; // Default 1-level latency is 4 cycles
+                        let leafPte = null;
+
+                        if (pagingMode === 1) {
+                            // 1-Level lookup
+                            leafPte = pageTableL1[vpn];
+                            const ptRow = document.getElementById(`pt-row-${vpn}`);
+                            if (ptRow) ptRow.classList.add('highlight');
+                        } else {
+                            // 2-Level lookup (Sv32 structures)
+                            // L1 VPN index (10 bits) and L0 VPN index (10 bits)
+                            // VPN = VPN[1] (19:10) | VPN[0] (9:0)
+                            const vpn1 = (vpn >>> 10) & 0x3FF;
+                            const vpn0 = vpn & 0x3FF;
+
+                            document.getElementById('txt-step-ptw').innerHTML = `<strong>Page Table Walk:</strong> Fetching L1 Root PTE for VPN1 0x${vpn1.toString(16).toUpperCase()}...`;
+
+                            // Fetch Root Directory entry
+                            const rootEntry = rootPageDirectory[vpn1];
+                            const rootRow = document.getElementById(`root-row-${vpn1}`);
+                            if (rootRow) rootRow.classList.add('highlight');
+
+                            if (rootEntry && rootEntry.v === 1) {
+                                // First level read completed. Retrieve Leaf Table Base Base PPN
+                                const leafTableBase = rootEntry.next_table_ppn;
+                                walkLatency = 6; // 2-level lookup requires 6 cycles
+
+                                // Fetch Leaf Entry
+                                if (leafPageTables[leafTableBase]) {
+                                    leafPte = leafPageTables[leafTableBase][vpn0];
+                                    const leafRow = document.getElementById(`leaf-row-${leafTableBase}-${vpn0}`);
+                                    if (leafRow) leafRow.classList.add('highlight');
+                                }
+                            }
+                        }
+
+                        stats.totalLatency += walkLatency;
+
+                        if (leafPte && leafPte.v === 1) {
+                            document.getElementById('step-ptw').className = 'flow-step success';
+                            document.getElementById('txt-step-ptw').innerHTML = `<strong>Page Table Walk:</strong> PTE fetched successfully (${pagingMode}-Level).`;
+                            
+                            // Refill TLB using PLRU pick
+                            const victim = plruPick(setIdx);
+                            tlb[setIdx][victim] = {
+                                vpn: vpn,
+                                asid: asid,
+                                ppn: leafPte.ppn,
+                                v: leafPte.v,
+                                r: leafPte.r,
+                                w: leafPte.w,
+                                x: leafPte.x,
+                                u: leafPte.u
+                            };
+                            plruOnHit(setIdx, victim);
+                            populateTables();
+                            renderPlruTree();
+
+                            document.getElementById('out-ptw-res').innerHTML = `<span style="color: var(--cyan); font-weight:700;">REFILL (Way ${victim})</span>`;
+                            document.getElementById('out-state').textContent = "HIT";
+
+                            evaluatePermissions(leafPte, priv, acc, offset);
+                        } else {
+                            // Page Table Entry Invalid
+                            stats.faults++;
+                            document.getElementById('step-ptw').className = 'flow-step error';
+                            document.getElementById('txt-step-ptw').innerHTML = `<strong>Page Table Walk:</strong> Walk aborted. Invalid translation mapping encountered.`;
+                            
+                            document.getElementById('out-ptw-res').innerHTML = `<span style="color: var(--error); font-weight:700;">PAGE FAULT</span>`;
+                            document.getElementById('out-state').textContent = "IDLE";
+                            document.getElementById('out-valid').innerHTML = `<span class="out-val status-fail">INVALID</span>`;
+                            document.getElementById('out-fault').innerHTML = `<span style="color: var(--error); font-weight:700;">1 (PTE Invalid)</span>`;
+                            document.getElementById('out-xfault').textContent = "0";
+                            document.getElementById('out-pa').textContent = "0x00000000";
+                            document.getElementById('out-pa').style.color = "var(--error)";
+                            
+                            updateStatsUI();
+                        }
+                    };
+
+                    if (silent) {
+                        handleWalk();
+                    } else {
+                        setTimeout(handleWalk, 600);
+                    }
+                }
+            };
+
+            if (silent) {
+                handleTranslation();
+            } else {
+                setTimeout(handleTranslation, 500);
+            }
+        }
+
+        // Permission check
+        function evaluatePermissions(pte, priv, acc, offset) {
+            document.getElementById('step-perm').className = 'flow-step active';
+            
+            const runCheck = () => {
+                const userOk = (priv === 0) ? (pte.u === 1) : true;
+                const rOk = (acc === 1) ? (pte.r === 1 && userOk) : true;
+                const wOk = (acc === 2) ? (pte.w === 1 && userOk) : true;
+                const xOk = (acc === 0) ? (pte.x === 1 && userOk) : true;
+
+                const allow = pte.v && rOk && wOk && xOk;
+                const pf = (pte.v === 0) || (pte.v && (!userOk || (acc === 1 && !pte.r) || (acc === 2 && !pte.w)));
+                const xf = pte.v && (acc === 0 && (!pte.x || !userOk));
+
+                if (allow) {
+                    document.getElementById('step-perm').className = 'flow-step success';
+                    document.getElementById('out-valid').innerHTML = `<span class="out-val status-pass">ALLOWED</span>`;
+                    document.getElementById('out-fault').textContent = "0";
+                    document.getElementById('out-xfault').textContent = "0";
+                    
+                    // Form Physical Address
+                    document.getElementById('step-pa').className = 'flow-step active';
+                    
+                    const handlePa = () => {
+                        const pa = (pte.ppn << 12) | offset;
+                        document.getElementById('step-pa').className = 'flow-step success';
+                        document.getElementById('out-pa').textContent = `0x${pa.toString(16).toUpperCase().padStart(8, '0')}`;
+                        document.getElementById('out-pa').style.color = "var(--success)";
+                        updateStatsUI();
+                    };
+
+                    if (runnerInterval) {
+                        handlePa();
+                    } else {
+                        setTimeout(handlePa, 350);
+                    }
+                } else {
+                    stats.faults++;
+                    document.getElementById('step-perm').className = 'flow-step error';
+                    document.getElementById('out-valid').innerHTML = `<span class="out-val status-fail">DENIED</span>`;
+                    document.getElementById('out-fault').innerHTML = `<span style="color: ${pf ? 'var(--error)' : 'var(--text-muted)'}; font-weight:700;">${pf ? '1':'0'}</span>`;
+                    document.getElementById('out-xfault').innerHTML = `<span style="color: ${xf ? 'var(--error)' : 'var(--text-muted)'}; font-weight:700;">${xf ? '1':'0'}</span>`;
+                    document.getElementById('out-pa').textContent = "0x00000000";
+                    document.getElementById('out-pa').style.color = "var(--error)";
+                    updateStatsUI();
+                }
+            };
+
+            if (runnerInterval) {
+                runCheck();
+            } else {
+                setTimeout(runCheck, 400);
+            }
+        }
+
+        // Timing Waveform Database Log (35 Cycles)
+        const simCyclesData = [
+            { cycle: 0, st: "IDLE", hit: 0, rval: 1, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 1, st: "IDLE", hit: 0, rval: 1, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 2, st: "MISS", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 3, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 1, ma: 0x10048 },
+            { cycle: 4, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 5, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 6, st: "HIT", hit: 1, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 7, st: "IDLE", hit: 1, rval: 1, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 8, st: "IDLE", hit: 1, rval: 1, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 9, st: "MISS", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 10, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 1, ma: 0x100D0 },
+            { cycle: 11, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 12, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 13, st: "HIT", hit: 1, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 14, st: "IDLE", hit: 1, rval: 1, flt: 1, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 15, st: "IDLE", hit: 1, rval: 1, flt: 1, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 16, st: "IDLE", hit: 1, rval: 1, flt: 0, xflt: 1, mreq: 0, ma: 0 },
+            { cycle: 17, st: "MISS", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 18, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 1, ma: 0x101E0 },
+            { cycle: 19, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 20, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 21, st: "HIT", hit: 1, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 22, st: "IDLE", hit: 1, rval: 1, flt: 1, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 23, st: "IDLE", hit: 1, rval: 1, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 24, st: "MISS", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 25, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 1, ma: 0x10048 },
+            { cycle: 26, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 27, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 28, st: "HIT", hit: 1, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 29, st: "IDLE", hit: 1, rval: 1, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 30, st: "MISS", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 31, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 1, ma: 0x13FFC },
+            { cycle: 32, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 33, st: "WAITRF", hit: 0, rval: 0, flt: 0, xflt: 0, mreq: 0, ma: 0 },
+            { cycle: 34, st: "IDLE", hit: 0, rval: 1, flt: 1, xflt: 0, mreq: 0, ma: 0 }
+        ];
+
+        // Draw timing waveforms
+        function renderWaveforms() {
+            // Render Ruler
+            const ruler = document.getElementById('wave-ruler');
+            ruler.innerHTML = '';
+            for (let c = 0; c < 35; c++) {
+                const div = document.createElement('div');
+                div.textContent = c.toString().padStart(2, '0');
+                ruler.appendChild(div);
+            }
+
+            // Channels mapping
+            const channels = [
+                { label: "CLK (100MHz)", sig: "clk", color: "#9ca3af", type: "clk" },
+                { label: "TLB Hit", sig: "hit", color: "#10b981", type: "digital" },
+                { label: "rsp_valid", sig: "rval", color: "#06b6d4", type: "digital" },
+                { label: "rsp_fault", sig: "flt", color: "#ef4444", type: "digital" },
+                { label: "mem_req", sig: "mreq", color: "#8b5cf6", type: "digital" }
+            ];
+
+            const waveGrid = document.getElementById('wave-grid-channels');
+            waveGrid.innerHTML = '';
+
+            channels.forEach(ch => {
+                const row = document.createElement('div');
+                row.className = "wave-row";
+
+                const label = document.createElement('div');
+                label.className = "wave-label";
+                label.textContent = ch.label;
+                row.appendChild(label);
+
+                const container = document.createElement('div');
+                container.className = "wave-canvas-container";
+
+                let svgContent = `<svg class="wave-svg" viewBox="0 0 1000 40" preserveAspectRatio="none">`;
+                let pathD = "";
+                const cycleWidth = 1000 / 35;
+
+                for (let c = 0; c < 35; c++) {
+                    const xStart = c * cycleWidth;
+                    const xMid = xStart + (cycleWidth / 2);
+                    const xEnd = (c + 1) * cycleWidth;
+
+                    if (ch.type === 'clk') {
+                        pathD += ` M ${xStart} 28 L ${xStart} 10 L ${xMid} 10 L ${xMid} 28 L ${xEnd} 28`;
+                    } else {
+                        const val = simCyclesData[c][ch.sig];
+                        const prevVal = c > 0 ? simCyclesData[c-1][ch.sig] : 0;
+                        const yVal = val === 1 ? 10 : 28;
+
+                        if (c === 0) {
+                            pathD += ` M ${xStart} ${yVal}`;
+                        } else if (val !== prevVal) {
+                            pathD += ` L ${xStart} ${yVal}`;
+                        }
+                        pathD += ` L ${xEnd} ${yVal}`;
+                    }
+                }
+
+                // Add path
+                svgContent += `<path d="${pathD}" fill="none" stroke="${ch.color}" stroke-width="2" />`;
+
+                // Add grid lines
+                for (let c = 1; c < 35; c++) {
+                    const xVal = c * cycleWidth;
+                    svgContent += `<line x1="${xVal}" y1="0" x2="${xVal}" y2="40" stroke="rgba(255,255,255,0.03)" stroke-width="1" />`;
+                }
+
+                // Hover rects
+                for (let c = 0; c < 35; c++) {
+                    const xStart = c * cycleWidth;
+                    svgContent += `<rect x="${xStart}" y="0" width="${cycleWidth}" height="40" fill="transparent" style="cursor:crosshair;" onmouseover="inspectTimingCycle(${c})" />`;
+                }
+
+                svgContent += `</svg>`;
+                container.innerHTML = svgContent;
+                row.appendChild(container);
+                waveGrid.appendChild(row);
+            });
+        }
+
+        function inspectTimingCycle(cycleIndex) {
+            const data = simCyclesData[cycleIndex];
+            const maHex = data.ma !== 0 ? `0x${data.ma.toString(16).toUpperCase()}` : "0x00000000";
+            
+            const leftCol = `
+                <div><strong>Cycle</strong>: ${data.cycle} | <strong>FSM State</strong>: <span style="color:var(--cyan);">${data.st}</span></div>
+                <div><strong>Memory Walk Bus</strong>: req=${data.mreq} addr=${maHex}</div>
+            `;
+            
+            const rightCol = `
+                <div><strong>TLB Lookup</strong>: hit=${data.hit} PPN=0x${data.hit ? '000A2':'00000'}</div>
+                <div><strong>CPU Response</strong>: valid=${data.rval} | <strong>Fault Flags</strong>: pf=${data.flt} xf=${data.xflt}</div>
+            `;
+            
+            document.getElementById('timing-inspect-data').innerHTML = leftCol + rightCol;
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            populateTables();
+            renderPlruTree();
+        }
+    </script>
+</body>
+</html>
