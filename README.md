@@ -1,5 +1,7 @@
 # Memory Management Unit (MMU) Design using Verilog HDL
 
+<img width="1922" height="904" alt="Screenshot 2026-06-21 223525" src="https://github.com/user-attachments/assets/c3babc5f-5b6e-42ca-9725-a54bc37335ac" />
+
 An industry-oriented, parameterizable, RISC-style Memory Management Unit (MMU) designed in Verilog HDL. This project features a 32-bit Virtual-to-Physical address translation system with a 4-way set-associative Translation Lookaside Buffer (TLB), an FSM-based Page-Table Walker (PTW), tree-based Pseudo-LRU (PLRU) eviction, and a combinational permission checker supporting User/Supervisor modes and Read/Write/Execute (R/W/X) permissions.
 
 Designed for VLSI course requirements, this repository serves as a **proof of work** for CPU front-end RTL, memory microarchitecture, and digital design verification.
